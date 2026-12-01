@@ -1,0 +1,64 @@
+# Simulacao SystemVerilog com Icarus Verilog + GTKWave
+
+# Variaveis de ambiente para software
+IVERILOG ?= iverilog
+VVP      ?= vvp
+GTKWAVE  ?= gtkwave
+
+# Diretorio raiz do projeto
+PROJECT_DIR = /home/asic/ENGG56/Exemplo
+
+# Arquivos SystemVerilog
+RTL = $(PROJECT_DIR)/SystemVerilog/contador.sv
+TB  = $(PROJECT_DIR)/SystemVerilog/tb_contador.sv
+
+# Modulo principal do testbench
+SIM_TOP_MODULE = tb_contador
+
+# Diretorio e arquivos de simulacao
+SIM_DIR = $(PROJECT_DIR)/Simulacao
+OUT     = $(SIM_DIR)/simulacao.vvp
+VCD     = $(SIM_DIR)/waveform.vcd
+
+.PHONY: all help compile sim wave run clean
+
+# Alvo padrao: apresenta os comandos disponiveis
+.DEFAULT_GOAL := help
+
+help:
+	@echo ""
+	@echo "======================================================="
+	@echo " Simulacao SystemVerilog"
+	@echo "======================================================="
+	@echo " compile    - Compila o projeto SystemVerilog"
+	@echo " sim        - Executa a simulacao"
+	@echo " wave       - Abre as formas de onda no GTKWave"
+	@echo " run        - Executa simulacao e abre GTKWave"
+	@echo " clean      - Remove os resultados da simulacao"
+	@echo " help       - Exibe esta ajuda"
+	@echo "======================================================="
+	@echo ""
+
+all: sim
+
+# Compilacao
+compile:
+	mkdir -p "$(SIM_DIR)"
+	$(IVERILOG) -g2012 -Wall -s $(SIM_TOP_MODULE) $(RTL) $(TB) -o $(OUT)
+
+# Execucao
+sim: compile
+	$(VVP) $(OUT)
+
+# Visualizacao das formas de onda
+wave:
+	@test -f "$(VCD)" || (echo "Erro: arquivo VCD nao encontrado. Execute make sim primeiro."; exit 1)
+	$(GTKWAVE) $(VCD) &
+
+# Simulacao seguida da abertura do GTKWave
+run: sim wave
+
+# Remocao dos arquivos gerados
+clean:
+	rm -rf "$(OUT)" "$(VCD)"
+

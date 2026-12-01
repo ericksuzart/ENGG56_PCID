@@ -1,0 +1,26 @@
+# resultados gerados pelo fluxo (nao versionar)
+Exemplo/Simulacao/
+Exemplo/SinteseLogica/
+Exemplo/SinteseFisica/
+build/
+*.vcd
+*.vvp
+*.fst
+*.gds
+*.def
+*.odb
+*.spef
+*.o
+*.so
+
+# editor
+.vscode/*
+!.vscode/tasks.json
+!.vscode/extensions.json
+.idea/
+.DS_Store
+
+# python
+__pycache__/
+venv/
+.venv/

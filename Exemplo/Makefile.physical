@@ -1,0 +1,109 @@
+# Implementacao fisica usando OpenROAD-flow-scripts (ORFS)
+# Cada etapa e executada individualmente.
+
+# Variaveis de ambiente para software
+ORFS_FLOW ?= $(HOME)/OpenROAD-flow-scripts/flow
+OPENROAD = /home/asic/OpenROAD-flow-scripts/tools/install/OpenROAD/bin/openroad
+
+# Diretorio raiz do projeto
+PROJECT_DIR = /home/asic/ENGG56/Exemplo
+
+# Configuracao do projeto
+CONFIG = $(PROJECT_DIR)/config.mk
+
+# Diretorio de resultados da Sintese Fisica 
+PHYSICAL_DIR = $(PROJECT_DIR)/SinteseFisica
+
+.PHONY: help check synth floorplan place cts grt route finish gui reports clean
+
+# Alvo padrao: apresenta os comandos disponiveis
+.DEFAULT_GOAL := help
+
+help:
+	@echo ""
+	@echo "======================================================="
+	@echo " Implementacao Fisica - OpenROAD"
+	@echo "======================================================="
+	@echo " synth      - Sintese logica para o fluxo fisico"
+	@echo " floorplan  - Planejamento inicial do layout"
+	@echo " place      - Posicionamento dos componentes"
+	@echo " cts        - Clock Tree Synthesis"
+	@echo " grt        - Global Routing"
+	@echo " route      - Detailed Routing"
+	@echo " finish     - Etapas finais e relatorios"
+	@echo " gui        - Visualiza o último ODB produzido"
+	@echo " reports    - Visualiza todos relatórios já produzidos"
+	@echo " clean      - Remove os resultados do fluxo"
+	@echo " help       - Exibe esta ajuda"
+	@echo "======================================================="
+	@echo ""
+
+# Verificacao dos arquivos e preparacao do diretorio
+check:
+	@test -f "$(CONFIG)" || (echo "Erro: config.mk nao encontrado"; exit 1)
+	@test -f "$(ORFS_FLOW)/Makefile" || (echo "Erro: diretorio ORFS nao encontrado"; exit 1)
+	@mkdir -p "$(PHYSICAL_DIR)"
+
+# Sintese logica utilizada pelo fluxo fisico
+synth: check
+	$(MAKE) -C "$(ORFS_FLOW)" DESIGN_CONFIG="$(CONFIG)" WORK_HOME="$(PHYSICAL_DIR)" synth
+
+# Planejamento inicial do layout
+floorplan: check
+	$(MAKE) -C "$(ORFS_FLOW)" DESIGN_CONFIG="$(CONFIG)" WORK_HOME="$(PHYSICAL_DIR)" floorplan
+
+# Posicionamento dos componentes
+place: check
+	$(MAKE) -C "$(ORFS_FLOW)" DESIGN_CONFIG="$(CONFIG)" WORK_HOME="$(PHYSICAL_DIR)" place
+
+# Clock Tree Synthesis
+cts: check
+	$(MAKE) -C "$(ORFS_FLOW)" DESIGN_CONFIG="$(CONFIG)" WORK_HOME="$(PHYSICAL_DIR)" cts
+
+# Roteamento global
+grt: check
+	$(MAKE) -C "$(ORFS_FLOW)" DESIGN_CONFIG="$(CONFIG)" WORK_HOME="$(PHYSICAL_DIR)" grt
+
+# Roteamento detalhado
+route: check
+	$(MAKE) -C "$(ORFS_FLOW)" DESIGN_CONFIG="$(CONFIG)" WORK_HOME="$(PHYSICAL_DIR)" route
+
+# Etapas finais
+finish: check
+	$(MAKE) -C "$(ORFS_FLOW)" DESIGN_CONFIG="$(CONFIG)" WORK_HOME="$(PHYSICAL_DIR)" finish
+	
+# Abre o arquivo ODB mais recentemente gerado
+gui:
+	@ODB=$$(find "$(PHYSICAL_DIR)/results" -type f -name "*.odb" -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -n 1 | cut -d' ' -f2-); \
+	if [ -z "$$ODB" ]; then \
+		echo "Erro: nenhum arquivo ODB encontrado."; \
+		exit 1; \
+	fi; \
+	echo "Abrindo: $$ODB"; \
+	QT_QPA_PLATFORM=xcb $(OPENROAD) -gui -db "$$ODB"
+	
+# Exibe os principais resultados dos relatorios do OpenROAD
+reports:
+	@echo ""
+	@echo "======================================================="
+	@echo " Relatorios da Implementacao Fisica"
+	@echo "======================================================="
+	@echo ""
+	@if [ ! -d "$(PHYSICAL_DIR)/reports" ]; then \
+		echo "Diretorio de relatorios nao encontrado."; \
+		exit 1; \
+	fi
+	@find "$(PHYSICAL_DIR)/reports" -type f -name "*.rpt" | sort | while read RPT; do \
+		echo ""; \
+		echo "----------------------------------------------"; \
+		echo "Arquivo: $${RPT}"; \
+		echo "----------------------------------------------"; \
+		grep -i -E "wns|tns|slack|setup|hold|area|utilization|utilisation|design area|core area|critical path" "$${RPT}" || \
+			echo "Nenhuma das metricas selecionadas encontrada."; \
+	done
+	@echo ""
+	@echo "======================================================="
+	
+# Limpeza dos resultados
+clean: check
+	$(MAKE) -C "$(ORFS_FLOW)" DESIGN_CONFIG="$(CONFIG)" WORK_HOME="$(PHYSICAL_DIR)" clean_all

@@ -1,0 +1,95 @@
+# Sintese logica usando Yosys e OpenROAD-flow-scripts
+
+# Variaveis de ambiente para software
+ORFS_FLOW ?= $(HOME)/OpenROAD-flow-scripts/flow
+YOSYS     ?= yosys
+
+# Diretorio raiz do projeto
+PROJECT_DIR = /home/asic/ENGG56/Exemplo
+
+# Arquivos SystemVerilog
+RTL = $(PROJECT_DIR)/SystemVerilog/contador.sv
+
+# Modulo principal
+SYNTH_TOP_MODULE = contador
+
+# Configuracao do projeto
+CONFIG = $(PROJECT_DIR)/config.mk
+
+# Diretorio de resultados da Sintese Logica
+SYNTH_DIR = $(PROJECT_DIR)/SinteseLogica
+
+# Diretorio de resultados da Sintese Fisica (para view_orfs)
+PHYSICAL_DIR = $(PROJECT_DIR)/SinteseFisica
+
+# Arquivos temporarios para visualizacao
+RTL_JSON = $(SYNTH_DIR)/contador_rtl.json
+MAPPED_JSON = $(SYNTH_DIR)/contador_mapped.json
+
+# Configuracao da plataforma
+PLATFORM = nangate45
+FLOW_VARIANT = base
+
+# Biblioteca tecnologica (Nangate45)
+PLATFORM_DIR = $(ORFS_FLOW)/platforms/$(PLATFORM)
+LIBERTY = $(PLATFORM_DIR)/lib/NangateOpenCellLibrary_typical.lib
+
+# Netlist produzida pelo Yosys dentro do ORFS
+ORFS_NETLIST = $(PHYSICAL_DIR)/results/$(PLATFORM)/$(SYNTH_TOP_MODULE)/$(FLOW_VARIANT)/1_2_yosys.v
+
+.PHONY: all help check synth view_rtl view_mapped view_orfs clean
+
+# Alvo padrao
+.DEFAULT_GOAL := help
+
+# Ajuda
+help:
+	@echo ""
+	@echo "======================================================="
+	@echo " Sintese Logica - Yosys / OpenROAD"
+	@echo "======================================================="
+	@echo " synth       - Executa a sintese logica usando ORFS"
+	@echo " view_rtl    - Visualiza a logica RTL otimizada"
+	@echo " view_mapped - Visualiza o circuito mapeado Nangate45"
+	@echo " view_orfs   - Visualiza a netlist produzida pelo ORFS"
+	@echo " clean       - Remove os resultados da sintese"
+	@echo " help        - Exibe esta ajuda"
+	@echo "======================================================="
+	@echo ""
+
+# Verificacao dos arquivos e ferramentas
+check:
+	@test -f "$(CONFIG)" || (echo "Erro: config.mk nao encontrado"; exit 1)
+	@test -f "$(RTL)" || (echo "Erro: arquivo contador.sv nao encontrado"; exit 1)
+	@test -f "$(ORFS_FLOW)/Makefile" || (echo "Erro: diretorio ORFS nao encontrado"; exit 1)
+
+# Sintese logica pelo OpenROAD-flow-scripts
+synth: check
+	mkdir -p "$(SYNTH_DIR)"
+	$(MAKE) -C "$(ORFS_FLOW)" DESIGN_CONFIG="$(CONFIG)" WORK_HOME="$(SYNTH_DIR)" synth
+
+
+# Visualizacao da representacao RTL otimizada
+view_rtl:
+	@test -f "$(RTL)" || (echo "Erro: arquivo RTL nao encontrado"; exit 1)
+	@echo "Visualizando representacao RTL otimizada..."
+	$(YOSYS) -p "read_verilog -sv $(RTL); hierarchy -check -top $(SYNTH_TOP_MODULE); proc; opt; show"
+
+# Sintese tecnologica e visualizacao do circuito mapeado
+view_mapped:
+	@test -f "$(RTL)" || (echo "Erro: arquivo RTL nao encontrado"; exit 1)
+	@test -f "$(LIBERTY)" || (echo "Erro: biblioteca Nangate45 nao encontrada"; exit 1)
+	@echo "Executando mapeamento tecnologico Nangate45..."
+	$(YOSYS) -p "read_verilog -sv $(RTL); hierarchy -check -top $(SYNTH_TOP_MODULE); synth -top $(SYNTH_TOP_MODULE) -noabc; dfflibmap -liberty $(LIBERTY); abc -liberty $(LIBERTY); clean; show"
+
+# Visualizacao da netlist produzida pelo ORFS
+view_orfs:
+	@test -f "$(ORFS_NETLIST)" || (echo "Erro: netlist do ORFS nao encontrada."; echo "Execute primeiro a sintese pelo Makefile.physical."; exit 1)
+	@test -f "$(LIBERTY)" || (echo "Erro: biblioteca Nangate45 nao encontrada"; exit 1)
+	@echo "Visualizando netlist produzida pelo ORFS..."
+	$(YOSYS) -p "read_liberty -lib $(LIBERTY); read_verilog $(ORFS_NETLIST); hierarchy -check -top $(SYNTH_TOP_MODULE); show"
+	
+# Remocao dos resultados da sintese logica
+clean: check
+	$(MAKE) -C "$(ORFS_FLOW)" DESIGN_CONFIG="$(CONFIG)" WORK_HOME="$(SYNTH_DIR)" clean_synth
+

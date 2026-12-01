@@ -1,0 +1,63 @@
+{
+  // Tasks com os comandos do "Guia de Utilizacao", executadas em Exemplo/.
+  // Atalho: Ctrl+Shift+B (build) ou Ctrl+Shift+P > "Tasks: Run Task".
+  "version": "2.0.0",
+  "options": {
+    "cwd": "${workspaceFolder}/Exemplo"
+  },
+  "tasks": [
+    {
+      "label": "Fluxo completo (sim -> fisico -> relatorios)",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Simulacao: compilar e rodar",
+        "Fisico: sintese (ORFS)",
+        "Fisico: floorplan",
+        "Fisico: place",
+        "Fisico: cts",
+        "Fisico: grt",
+        "Fisico: route",
+        "Fisico: finish",
+        "Fisico: relatorios"
+      ],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+
+    { "label": "Simulacao: compilar", "type": "shell", "command": "make -f Makefile.simulation compile", "problemMatcher": ["$gcc"] },
+    { "label": "Simulacao: rodar", "type": "shell", "command": "make -f Makefile.simulation sim", "problemMatcher": [] },
+    { "label": "Simulacao: forma de onda (GTKWave)", "type": "shell", "command": "make -f Makefile.simulation wave", "problemMatcher": [] },
+    { "label": "Simulacao: compilar e rodar", "type": "shell", "command": "make -f Makefile.simulation run", "problemMatcher": [] },
+    { "label": "Simulacao: limpar", "type": "shell", "command": "make -f Makefile.simulation clean", "problemMatcher": [] },
+
+    { "label": "Sintese logica: ver RTL", "type": "shell", "command": "make -f Makefile.synth view_rtl", "problemMatcher": [] },
+    { "label": "Sintese logica: ver mapeado (Nangate45)", "type": "shell", "command": "make -f Makefile.synth view_mapped", "problemMatcher": [] },
+    { "label": "Sintese logica: via ORFS", "type": "shell", "command": "make -f Makefile.synth synth", "problemMatcher": [] },
+    { "label": "Sintese logica: ver netlist do ORFS", "type": "shell", "command": "make -f Makefile.synth view_orfs", "problemMatcher": [] },
+    { "label": "Sintese logica: limpar", "type": "shell", "command": "make -f Makefile.synth clean", "problemMatcher": [] },
+
+    { "label": "Fisico: sintese (ORFS)", "type": "shell", "command": "make -f Makefile.physical synth", "problemMatcher": [] },
+    { "label": "Fisico: floorplan", "type": "shell", "command": "make -f Makefile.physical floorplan", "problemMatcher": [] },
+    { "label": "Fisico: place", "type": "shell", "command": "make -f Makefile.physical place", "problemMatcher": [] },
+    { "label": "Fisico: cts", "type": "shell", "command": "make -f Makefile.physical cts", "problemMatcher": [] },
+    { "label": "Fisico: grt", "type": "shell", "command": "make -f Makefile.physical grt", "problemMatcher": [] },
+    { "label": "Fisico: route", "type": "shell", "command": "make -f Makefile.physical route", "problemMatcher": [] },
+    { "label": "Fisico: finish", "type": "shell", "command": "make -f Makefile.physical finish", "problemMatcher": [] },
+    { "label": "Fisico: GUI (OpenROAD)", "type": "shell", "command": "make -f Makefile.physical gui", "problemMatcher": [] },
+    { "label": "Fisico: relatorios", "type": "shell", "command": "make -f Makefile.physical reports", "problemMatcher": [] },
+    { "label": "Fisico: limpar", "type": "shell", "command": "make -f Makefile.physical clean", "problemMatcher": [] },
+
+    {
+      "label": "Abrir GDS no KLayout",
+      "type": "shell",
+      "command": "GDS=$(find SinteseFisica/results -name 6_final.gds | head -1); test -n \"$GDS\" && QT_QPA_PLATFORM=xcb klayout \"$GDS\" || echo 'Rode antes: Fisico: finish'",
+      "problemMatcher": []
+    },
+    {
+      "label": "Abrir PDFs do trabalho",
+      "type": "shell",
+      "command": "ls ../docs",
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+// Configuracao do dev container do fluxo ASIC (ENGG56).
+// Referencia: https://containers.dev/implementors/json_reference/
+{
+  "name": "ENGG56 - Fluxo ASIC (OpenROAD + Yosys + Icarus + KLayout)",
+
+  // Imagem construida a partir da VM da disciplina (ver README, secao "Imagem").
+  // Da para apontar para outra tag sem editar este arquivo:
+  //   export ASIC_IMAGE=minha-imagem:tag
+  "image": "${localEnv:ASIC_IMAGE:asic-flow:24.04}",
+
+  // A imagem ja cria o usuario "asic" com o UID/GID do host.
+  "remoteUser": "asic",
+
+  // Os Makefiles do guia usam caminhos fixos (/home/asic/ENGG56/Exemplo).
+  // Montando o repositorio nesse caminho, nada precisa ser editado.
+  "workspaceMount": "source=${localWorkspaceFolder},target=/home/asic/ENGG56,type=bind",
+  "workspaceFolder": "/home/asic/ENGG56",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "mshr-h.veriloghdl",
+        "raits.verilog-extensions",
+        "ms-azuretools.vscode-docker",
+        "PKief.material-icon-theme"
+      ],
+      "settings": {
+        "verilog.linting.linter": "iverilog",
+        "verilog.linting.iverilog.arguments": "-g2012 -Wall",
+        "verilog.gtkwaveWatchGlob": "**/*.vcd",
+        "verilog.icarusPersistentBuild": true,
+        "files.autoSave": "afterDelay",
+        "files.autoSaveDelay": 1500,
+        "files.insertFinalNewline": true,
+        "files.trimTrailingWhitespace": true,
+        "workbench.iconTheme": "material-icon-theme",
+        "terminal.integrated.cwd": "${workspaceFolder}/Exemplo",
+        "files.associations": {
+          "*.sv": "systemverilog",
+          "*.sdc": "tcl",
+          "*.tcl": "tcl",
+          "*.xdc": "tcl"
+        }
+      }
+    }
+  },
+
+  // GTKWave, "openroad -gui" e KLayout precisam de X11 do host.
+  // Em Linux o socket abaixo resolve. Em Windows use WSLg ou um servidor X
+  // (VcXsrv/X410) e ajuste DISPLAY; em macOS, XQuartz + "xhost +localhost".
+  // Sem display, todos os alvos de linha de comando continuam funcionando.
+  // Importante: NAO definir QT_QPA_PLATFORM aqui. O padrao da imagem e
+  // "offscreen", que e o que permite o fluxo fisico rodar sem display. Os
+  // alvos de GUI (make gui, klayout) trocam para "xcb" por conta propria.
+  "mounts": [
+    "source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind"
+  ],
+  "containerEnv": {
+    "DISPLAY": "${localEnv:DISPLAY}"
+  },
+
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "postStartCommand": "bash .devcontainer/check-tools.sh"
+}
