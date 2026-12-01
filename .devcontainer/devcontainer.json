@@ -1,5 +1,14 @@
-// Configuracao do dev container do fluxo ASIC (ENGG56).
-// Constroi a imagem a partir de .devcontainer/Dockerfile.
+// Dev container do fluxo ASIC (ENGG56).
+//
+// Constroi a imagem a partir de .devcontainer/Dockerfile (dois estagios: o
+// "builder" compila o OpenROAD e e descartado; o "runtime" tem ~1,3 GB e so
+// os binarios). Os arquivos do workspace NAO entram na imagem: o repositorio
+// e montado em /home/asic/ENGG56 no momento em que o container abre.
+//
+// Se a imagem ja existir na maquina (ex.: asic-flow:24.04, gerada a partir da
+// VM da disciplina), da para abrir em segundos trocando o bloco "build" por:
+//   "image": "${localEnv:ASIC_IMAGE:asic-flow:24.04}",
+//
 // Referencia: https://containers.dev/implementors/json_reference/
 {
   "name": "ENGG56 - Fluxo ASIC (OpenROAD + Yosys + Icarus + KLayout)",

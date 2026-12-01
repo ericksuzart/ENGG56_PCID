@@ -9,30 +9,29 @@ Estrutura inspirada em [taffarel55/verilog-development](https://github.com/taffa
 `.devcontainer/Dockerfile` + `devcontainer.json`, extensões e settings do
 VS Code, e scripts de ciclo de vida.
 
-## Duas formas de abrir
+## Como abrir
 
-### A) Imagem já pronta (rápido)
+Instale a extensão **Dev Containers** (`ms-vscode-remote.remote-containers`),
+abra a pasta do repositório e use `F1` → **Dev Containers: Reopen in Container**.
 
-Se a imagem `asic-flow:24.04` existe na máquina (foi o que geramos a partir da
-VM da disciplina), use a configuração `.devcontainer/imagem/devcontainer.json`:
-não constrói nada, abre em segundos.
-
-```bash
-cp .devcontainer/imagem/devcontainer.json .devcontainer/devcontainer.json
-```
-
-### B) Construindo pelo Dockerfile do repositório (reproduzível)
-
-O `.devcontainer/Dockerfile` tem dois estágios:
+O `.devcontainer/devcontainer.json` constrói a imagem a partir do
+`.devcontainer/Dockerfile`:
 
 | Estágio | O que faz | Vai para a imagem? |
 |---|---|---|
 | `builder` | instala o toolchain e **compila** OpenROAD (Bazel), Yosys e kepler-formal | não |
 | `runtime` | Ubuntu 24.04 + bibliotecas de runtime + binários + só o necessário do fluxo | **sim (~1,3 GB)** |
 
-A primeira construção leva 30–90 min (é a compilação do `openroad`), e depois
-o cache do Docker reaproveita tudo. Não é preciso espaço de imagem para isso:
-o estágio `builder` é descartado.
+A primeira abertura leva 30–90 min (é a compilação do `openroad`); depois o
+cache do Docker reaproveita tudo e as próximas são segundos.
+
+**Se a imagem já existir na máquina** (por exemplo a `asic-flow:24.04` gerada a
+partir da VM da disciplina), troque no `devcontainer.json` o bloco `"build"`
+por esta linha e a abertura é imediata, sem recompilar:
+
+```jsonc
+"image": "${localEnv:ASIC_IMAGE:asic-flow:24.04}",
+```
 
 ## O que entra na imagem (e o que não entra)
 
@@ -80,11 +79,10 @@ Depois do build, nada disso vai para a imagem: só os 282 MB de binários.
 ```
 .
 ├── .devcontainer/
-│   ├── Dockerfile            # Ubuntu 24.04 + ORFS/OpenROAD/Yosys + EDA extras
-│   ├── packages.txt          # pacotes apt usados pelo Dockerfile
-│   ├── devcontainer.json     # configuração padrão (build)
-│   ├── imagem/
-│   │   └── devcontainer.json # alternativa: usa imagem existente, sem build
+│   ├── Dockerfile            # builder (compila, descartado) + runtime (~1,3 GB)
+│   ├── packages-build.txt    # pacotes usados só na compilação
+│   ├── packages-runtime.txt  # pacotes de runtime, levantados com ldd
+│   ├── devcontainer.json     # única configuração do dev container
 │   ├── post-create.sh        # cria pastas de resultado
 │   └── check-tools.sh        # versões das ferramentas a cada start
 ├── .vscode/tasks.json        # todos os comandos do guia como Tasks
