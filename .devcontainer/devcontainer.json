@@ -1,34 +1,27 @@
 // Dev container do fluxo ASIC (ENGG56).
 //
-// Constroi a imagem a partir de .devcontainer/Dockerfile (dois estagios: o
-// "builder" compila o OpenROAD e e descartado; o "runtime" tem ~1,3 GB e so
-// os binarios). Os arquivos do workspace NAO entram na imagem: o repositorio
-// e montado em /home/asic/ENGG56 no momento em que o container abre.
+// A imagem vem de .devcontainer/docker-compose.yml, que declara "image" e
+// "build" juntos:
+//   - se a imagem asic-flow:24.04 ja existir na maquina, ela e usada e nada
+//     e compilado (abertura em segundos);
+//   - se nao existir, o Docker Compose compila a partir do Dockerfile
+//     (30-90 min na primeira vez) e grava a imagem com esse nome.
 //
-// Se a imagem ja existir na maquina (ex.: asic-flow:24.04, gerada a partir da
-// VM da disciplina), da para abrir em segundos trocando o bloco "build" por:
-//   "image": "${localEnv:ASIC_IMAGE:asic-flow:24.04}",
+// Os arquivos do workspace NAO entram na imagem: o repositorio e montado em
+// /home/asic/ENGG56, caminho fixo esperado pelos Makefiles da disciplina.
 //
 // Referencia: https://containers.dev/implementors/json_reference/
 {
   "name": "ENGG56 - Fluxo ASIC (OpenROAD + Yosys + Icarus + KLayout)",
 
-  "build": {
-    "dockerfile": "Dockerfile",
-    "context": ".",
-    "args": {
-      "UID": "${localEnv:UID:1000}",
-      "GID": "${localEnv:GID:1000}"
-    }
-  },
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "dev",
+  "runServices": ["dev"],
 
-  // A imagem ja cria o usuario "asic" com o UID/GID passados no build.
-  "remoteUser": "asic",
-
-  // Os Makefiles do guia usam caminhos fixos (/home/asic/ENGG56/Exemplo).
-  // Montando o repositorio nesse caminho, nada precisa ser editado.
-  "workspaceMount": "source=${localWorkspaceFolder},target=/home/asic/ENGG56,type=bind",
   "workspaceFolder": "/home/asic/ENGG56",
+
+  // A imagem cria o usuario "asic" com o UID/GID do host.
+  "remoteUser": "asic",
 
   "customizations": {
     "vscode": {
@@ -59,18 +52,10 @@
     }
   },
 
-  // GTKWave, "openroad -gui" e KLayout precisam de X11 do host.
-  // Em Linux o socket abaixo resolve. Em Windows use WSLg ou um servidor X
-  // (VcXsrv/X410) e ajuste DISPLAY; em macOS, XQuartz + "xhost +localhost".
-  // Sem display, todos os alvos de linha de comando continuam funcionando.
-  //
   // Importante: NAO definir QT_QPA_PLATFORM aqui. O padrao da imagem e
   // "offscreen", que e o que permite o fluxo fisico rodar sem display. Os
   // alvos de GUI (make gui, klayout) trocam para "xcb" por conta propria.
-  "mounts": [
-    "source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind"
-  ],
-  "containerEnv": {
+  "remoteEnv": {
     "DISPLAY": "${localEnv:DISPLAY}"
   },
 

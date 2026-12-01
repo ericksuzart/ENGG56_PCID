@@ -14,23 +14,32 @@ VS Code, e scripts de ciclo de vida.
 Instale a extensão **Dev Containers** (`ms-vscode-remote.remote-containers`),
 abra a pasta do repositório e use `F1` → **Dev Containers: Reopen in Container**.
 
-O `.devcontainer/devcontainer.json` constrói a imagem a partir do
-`.devcontainer/Dockerfile`:
+O `devcontainer.json` usa o `docker-compose.yml`, que declara `image` e
+`build` para a **mesma imagem** (`asic-flow:24.04`). O comportamento é:
+
+| Situação | O que acontece | Tempo |
+|---|---|---|
+| A imagem **já existe** na máquina | usa a imagem | segundos |
+| A imagem **não existe** | compila pelo `.devcontainer/Dockerfile` e grava com esse nome | 30–90 min na primeira vez |
+
+Como o Dockerfile é multi-stage, a compilação não deixa resíduo na imagem:
 
 | Estágio | O que faz | Vai para a imagem? |
 |---|---|---|
 | `builder` | instala o toolchain e **compila** OpenROAD (Bazel), Yosys e kepler-formal | não |
 | `runtime` | Ubuntu 24.04 + bibliotecas de runtime + binários + só o necessário do fluxo | **sim (~1,3 GB)** |
 
-A primeira abertura leva 30–90 min (é a compilação do `openroad`); depois o
-cache do Docker reaproveita tudo e as próximas são segundos.
+Para forçar recompilação mesmo com a imagem presente (por exemplo depois de
+mudar o Dockerfile):
 
-**Se a imagem já existir na máquina** (por exemplo a `asic-flow:24.04` gerada a
-partir da VM da disciplina), troque no `devcontainer.json` o bloco `"build"`
-por esta linha e a abertura é imediata, sem recompilar:
+```bash
+docker compose -f .devcontainer/docker-compose.yml build
+```
 
-```jsonc
-"image": "${localEnv:ASIC_IMAGE:asic-flow:24.04}",
+Para conferir qual imagem será usada, sem abrir o VS Code:
+
+```bash
+docker compose -f .devcontainer/docker-compose.yml config | grep image:
 ```
 
 ## O que entra na imagem (e o que não entra)
@@ -82,7 +91,8 @@ Depois do build, nada disso vai para a imagem: só os 282 MB de binários.
 │   ├── Dockerfile            # builder (compila, descartado) + runtime (~1,3 GB)
 │   ├── packages-build.txt    # pacotes usados só na compilação
 │   ├── packages-runtime.txt  # pacotes de runtime, levantados com ldd
-│   ├── devcontainer.json     # única configuração do dev container
+│   ├── devcontainer.json     # configuração do dev container
+│   ├── docker-compose.yml    # image + build: usa a imagem se existir, senão compila
 │   ├── post-create.sh        # cria pastas de resultado
 │   └── check-tools.sh        # versões das ferramentas a cada start
 ├── .vscode/tasks.json        # todos os comandos do guia como Tasks
