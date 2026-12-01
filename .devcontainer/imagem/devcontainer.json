@@ -1,0 +1,52 @@
+// Variante RAPIDA: usa a imagem ja construida na maquina, sem recompilar
+// (util quando a imagem veio da VM da disciplina).
+//
+// O VS Code mostra as duas configuracoes ao abrir a pasta; se nao mostrar,
+// copie este arquivo sobre .devcontainer/devcontainer.json ou ajuste a tag
+// da imagem abaixo.
+{
+  "name": "ENGG56 - Fluxo ASIC (imagem existente)",
+
+  "image": "${localEnv:ASIC_IMAGE:asic-flow:24.04}",
+
+  "remoteUser": "asic",
+
+  "workspaceMount": "source=${localWorkspaceFolder},target=/home/asic/ENGG56,type=bind",
+  "workspaceFolder": "/home/asic/ENGG56",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "mshr-h.veriloghdl",
+        "raits.verilog-extensions",
+        "ms-azuretools.vscode-docker",
+        "PKief.material-icon-theme"
+      ],
+      "settings": {
+        "verilog.linting.linter": "iverilog",
+        "verilog.linting.iverilog.arguments": "-g2012 -Wall",
+        "verilog.gtkwaveWatchGlob": "**/*.vcd",
+        "verilog.icarusPersistentBuild": true,
+        "files.autoSave": "afterDelay",
+        "files.insertFinalNewline": true,
+        "workbench.iconTheme": "material-icon-theme",
+        "terminal.integrated.cwd": "${workspaceFolder}/Exemplo",
+        "files.associations": {
+          "*.sv": "systemverilog",
+          "*.sdc": "tcl",
+          "*.tcl": "tcl"
+        }
+      }
+    }
+  },
+
+  "mounts": [
+    "source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind"
+  ],
+  "containerEnv": {
+    "DISPLAY": "${localEnv:DISPLAY}"
+  },
+
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "postStartCommand": "bash .devcontainer/check-tools.sh"
+}

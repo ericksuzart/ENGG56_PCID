@@ -1,14 +1,19 @@
 // Configuracao do dev container do fluxo ASIC (ENGG56).
+// Constroi a imagem a partir de .devcontainer/Dockerfile.
 // Referencia: https://containers.dev/implementors/json_reference/
 {
   "name": "ENGG56 - Fluxo ASIC (OpenROAD + Yosys + Icarus + KLayout)",
 
-  // Imagem construida a partir da VM da disciplina (ver README, secao "Imagem").
-  // Da para apontar para outra tag sem editar este arquivo:
-  //   export ASIC_IMAGE=minha-imagem:tag
-  "image": "${localEnv:ASIC_IMAGE:asic-flow:24.04}",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".",
+    "args": {
+      "UID": "${localEnv:UID:1000}",
+      "GID": "${localEnv:GID:1000}"
+    }
+  },
 
-  // A imagem ja cria o usuario "asic" com o UID/GID do host.
+  // A imagem ja cria o usuario "asic" com o UID/GID passados no build.
   "remoteUser": "asic",
 
   // Os Makefiles do guia usam caminhos fixos (/home/asic/ENGG56/Exemplo).
@@ -49,6 +54,7 @@
   // Em Linux o socket abaixo resolve. Em Windows use WSLg ou um servidor X
   // (VcXsrv/X410) e ajuste DISPLAY; em macOS, XQuartz + "xhost +localhost".
   // Sem display, todos os alvos de linha de comando continuam funcionando.
+  //
   // Importante: NAO definir QT_QPA_PLATFORM aqui. O padrao da imagem e
   // "offscreen", que e o que permite o fluxo fisico rodar sem display. Os
   // alvos de GUI (make gui, klayout) trocam para "xcb" por conta propria.

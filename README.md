@@ -3,50 +3,67 @@
 Repositório de desenvolvimento do trabalho de ENGG56 (Projeto de Circuitos
 Integrados Digitais) com **dev container**: o VS Code abre o projeto dentro de
 um container com todo o fluxo pronto (Icarus Verilog, Yosys, OpenROAD/ORFS,
-KLayout, GTKWave), sem precisar instalar nem manter a VM de 19 GB.
+KLayout, GTKWave), sem precisar manter a VM de 19 GB.
 
-Estrutura inspirada em [taffarel55/verilog-development](https://github.com/taffarel55/verilog-development),
-adaptada para o fluxo usado na disciplina.
+Estrutura inspirada em [taffarel55/verilog-development](https://github.com/taffarel55/verilog-development):
+`.devcontainer/Dockerfile` + `devcontainer.json`, extensões e settings do
+VS Code, e scripts de ciclo de vida.
 
-## Imagem Docker (pré-requisito)
+## Duas formas de abrir
 
-O dev container usa a imagem `asic-flow:24.04`, construída a partir da VM da
-disciplina. Se ela ainda não existe nesta máquina:
+### A) Construindo a imagem pelo Dockerfile do repositório (reproduzível)
+
+O `.devcontainer/Dockerfile` instala o toolchain e **compila** OpenROAD, Yosys e
+kepler-formal a partir do commit fixado do OpenROAD Flow Scripts.
+
+* Primeira construção: **~30 GB de disco** e **30–90 min** (depende da CPU).
+* Nas próximas aberturas, usa cache — segundos.
 
 ```bash
-cd ~/PCID_VM/docker
-docker build -f Dockerfile.prebuilt -t asic-flow:24.04 \
-  --build-arg UID=$(id -u) --build-arg GID=$(id -g) .
+# pré-construir à mão (opcional; o VS Code faz o mesmo)
+docker build -t engg56-dev:latest \
+  --build-arg UID=$(id -u) --build-arg GID=$(id -g) .devcontainer
 ```
 
-Detalhes (e a variante que compila o OpenROAD do zero) estão no README daquele
-projeto. Para usar outra tag: `export ASIC_IMAGE=outra:tag`.
+Em seguida, no VS Code: `F1` → **Dev Containers: Reopen in Container**.
 
-## Abrir no VS Code
+### B) Reaproveitando uma imagem já construída (rápido)
 
-1. Instale a extensão **Dev Containers** (`ms-vscode-remote.remote-containers`).
-2. Abra esta pasta no VS Code.
-3. `F1` → **Dev Containers: Reopen in Container**.
+Se a imagem já existe na máquina (por exemplo, a `asic-flow:24.04` montada a
+partir da VM da disciplina), use a configuração em `.devcontainer/imagem/` —
+ela não reconstrói nada:
 
-O container monta este repositório em `/home/asic/ENGG56`, que é exatamente o
-caminho que os Makefiles da disciplina esperam — nada precisa ser editado.
+```bash
+export ASIC_IMAGE=asic-flow:24.04   # opcional: outra tag
+```
+
+O VS Code lista as duas configurações ao abrir a pasta. Se não listar, copie:
+
+```bash
+cp .devcontainer/imagem/devcontainer.json .devcontainer/devcontainer.json
+```
 
 ## Estrutura
 
 ```
 .
 ├── .devcontainer/
-│   ├── devcontainer.json     # imagem, extensões, settings, mounts
-│   ├── post-create.sh        # criação das pastas de resultado
+│   ├── Dockerfile            # Ubuntu 24.04 + ORFS/OpenROAD/Yosys + EDA extras
+│   ├── packages.txt          # pacotes apt usados pelo Dockerfile
+│   ├── devcontainer.json     # configuração padrão (build)
+│   ├── imagem/
+│   │   └── devcontainer.json # alternativa: usa imagem existente, sem build
+│   ├── post-create.sh        # cria pastas de resultado
 │   └── check-tools.sh        # versões das ferramentas a cada start
 ├── .vscode/tasks.json        # todos os comandos do guia como Tasks
 ├── Exemplo/                  # projeto do guia (SystemVerilog + Makefiles)
-│   ├── SystemVerilog/contador.sv, tb_contador.sv
-│   ├── Makefile.simulation | Makefile.synth | Makefile.physical
-│   ├── config.mk, contador.sdc, io_constraints.tcl
 ├── docs/                     # enunciado e guia em PDF
 └── Makefile                  # atalhos: make sim | flow | gui | reports
 ```
+
+O container monta este repositório em `/home/asic/ENGG56`, que é exatamente o
+caminho que os Makefiles da disciplina esperam (`PROJECT_DIR`) — nada precisa
+ser editado.
 
 ## Comandos
 
@@ -62,45 +79,48 @@ make -f Makefile.physical gui        # layout no OpenROAD
 make -f Makefile.physical reports    # WNS/TNS/slack
 ```
 
-Ou pela raiz do repositório: `make sim`, `make flow`, `make gui`,
-`make reports`, `make clean`.
+Ou pela raiz: `make sim`, `make flow`, `make gui`, `make reports`, `make clean`.
 
 Os mesmos comandos estão como **Tasks** do VS Code: `Ctrl+Shift+B` roda o
 fluxo completo; `Ctrl+Shift+P` → *Tasks: Run Task* lista todos.
 
 ## Interface gráfica
 
-GTKWave, `openroad -gui` e KLayout precisam de X11. O `devcontainer.json` já
-monta `/tmp/.X11-unix` e repassa `DISPLAY`:
+GTKWave, `openroad -gui` e KLayout precisam de X11. O dev container já monta
+`/tmp/.X11-unix` e repassa `DISPLAY`:
 
 * **Linux**: funciona direto (rode `xhost +local:` se recusar).
 * **Windows**: use WSLg ou um servidor X (VcXsrv/X410) e ajuste `DISPLAY`.
 * **macOS**: instale XQuartz e rode `xhost +localhost`.
 
-Sem display, todos os alvos de linha de comando continuam funcionando — o
-fluxo roda em modo `offscreen`.
+Sem display tudo continua funcionando: a imagem usa
+`QT_QPA_PLATFORM=offscreen` por padrão e só os alvos gráficos trocam para
+`xcb`. (Forçar `xcb` globalmente faz o passo `6_report` do ORFS abortar.)
 
 ## Resultados
 
-Os artefatos vão para (dentro de `Exemplo/`):
-
 | Etapa | Diretório |
 |---|---|
-| Simulação | `Simulacao/` (VCD) |
-| Síntese lógica | `SinteseLogica/` |
-| Implementação física | `SinteseFisica/results/nangate45/contador/base/` (`6_final.gds`, `.def`, `.odb`) |
-| Relatórios | `SinteseFisica/reports/…` |
+| Simulação | `Exemplo/Simulacao/` (VCD) |
+| Síntese lógica | `Exemplo/SinteseLogica/` |
+| Implementação física | `Exemplo/SinteseFisica/results/nangate45/contador/base/` (`6_final.gds`, `.def`, `.odb`) |
+| Relatórios | `Exemplo/SinteseFisica/reports/…` |
 
-Por ficarem no repositório montado, eles aparecem no seu host e continuam lá
-entre execuções. Estão no `.gitignore` por serem gerados.
+Ficam no repositório montado (aparecem no seu host) e seguem entre execuções.
+Estão no `.gitignore` por serem gerados.
 
 ## Documentos
 
 * [docs/ENGG56 - Trabalho 2026-2.pdf](docs/ENGG56%20-%20Trabalho%202026-2.pdf) — enunciado
 * [docs/Guia de Utilização.pdf](docs/Guia%20de%20Utiliza%C3%A7%C3%A3o.pdf) — guia do fluxo
 
-## Observação sobre a imagem
+## Notas sobre a imagem
 
-A imagem base já traz o exemplo em `/home/asic/ENGG56/Exemplo`; ao montar este
-repositório nesse caminho, a versão do container é substituída pela do
-repositório — que é a que você edita e versiona.
+* Commit fixado: ORFS `f52850725` (26Q4-174), com os submódulos
+  correspondentes de OpenROAD, Yosys e kepler-formal.
+* KLayout vem do `.deb` oficial 0.30.12 (o do Ubuntu é 0.28.16), igual ao que
+  o ORFS instala.
+* O binário do kepler-formal usado na imagem derivada da VM tem RUNPATH antigo
+  (`/home/asic/...`), por isso a imagem define `LD_LIBRARY_PATH` para a pasta
+  `lib` dele.
+* A imagem final tem ~3 GB; o estágio de compilação não vai para o resultado.
