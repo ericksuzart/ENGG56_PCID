@@ -11,37 +11,69 @@ VS Code, e scripts de ciclo de vida.
 
 ## Duas formas de abrir
 
-### A) Construindo a imagem pelo Dockerfile do repositório (reproduzível)
+### A) Imagem já pronta (rápido)
 
-O `.devcontainer/Dockerfile` instala o toolchain e **compila** OpenROAD, Yosys e
-kepler-formal a partir do commit fixado do OpenROAD Flow Scripts.
-
-* Primeira construção: **~30 GB de disco** e **30–90 min** (depende da CPU).
-* Nas próximas aberturas, usa cache — segundos.
-
-```bash
-# pré-construir à mão (opcional; o VS Code faz o mesmo)
-docker build -t engg56-dev:latest \
-  --build-arg UID=$(id -u) --build-arg GID=$(id -g) .devcontainer
-```
-
-Em seguida, no VS Code: `F1` → **Dev Containers: Reopen in Container**.
-
-### B) Reaproveitando uma imagem já construída (rápido)
-
-Se a imagem já existe na máquina (por exemplo, a `asic-flow:24.04` montada a
-partir da VM da disciplina), use a configuração em `.devcontainer/imagem/` —
-ela não reconstrói nada:
-
-```bash
-export ASIC_IMAGE=asic-flow:24.04   # opcional: outra tag
-```
-
-O VS Code lista as duas configurações ao abrir a pasta. Se não listar, copie:
+Se a imagem `asic-flow:24.04` existe na máquina (foi o que geramos a partir da
+VM da disciplina), use a configuração `.devcontainer/imagem/devcontainer.json`:
+não constrói nada, abre em segundos.
 
 ```bash
 cp .devcontainer/imagem/devcontainer.json .devcontainer/devcontainer.json
 ```
+
+### B) Construindo pelo Dockerfile do repositório (reproduzível)
+
+O `.devcontainer/Dockerfile` tem dois estágios:
+
+| Estágio | O que faz | Vai para a imagem? |
+|---|---|---|
+| `builder` | instala o toolchain e **compila** OpenROAD (Bazel), Yosys e kepler-formal | não |
+| `runtime` | Ubuntu 24.04 + bibliotecas de runtime + binários + só o necessário do fluxo | **sim (~1,3 GB)** |
+
+A primeira construção leva 30–90 min (é a compilação do `openroad`), e depois
+o cache do Docker reaproveita tudo. Não é preciso espaço de imagem para isso:
+o estágio `builder` é descartado.
+
+## O que entra na imagem (e o que não entra)
+
+**Entra** — só o que os comandos do guia usam:
+
+| Item | Tamanho |
+|---|---|
+| `openroad` | 143 MB |
+| `yosys` + `yosys-abc` | 76 MB |
+| `kepler-formal` (+ libs `naja`) | 64 MB |
+| `flow/`: Makefile, `scripts/`, `util/`, `platforms/nangate45` + `common` | 12 MB |
+| KLayout 0.30.12 | 220 MB |
+| Icarus Verilog, GTKWave, Graphviz, xdot, Python, Tcl, make | ~150 MB |
+| bibliotecas de runtime (levantadas por `ldd` dos binários) | ~250 MB |
+
+**Não entra:**
+
+* arquivos do workspace (projeto `Exemplo/`, PDFs) — o dev container monta o
+  repositório em `/home/asic/ENGG56` quando abre;
+* compiladores, headers, `cmake`, `ninja`, fontes do ORFS e histórico do git;
+* `flow/designs` (264 MB) e as outras plataformas (783 MB) — só Nangate45, que
+  é a do `config.mk`. Para usar outra plataforma, copie a pasta dela para
+  `$FLOW_HOME/platforms` dentro do container.
+
+Resultado: **1,3 GB** (a versão anterior, com toolchain e fluxo completo,
+ficava em 3,5 GB).
+
+## Por que compilar do zero é caro
+
+Medido na VM da disciplina (4 vCPUs):
+
+* `git clone` do ORFS + submódulos: **4,2 GB**, dos quais **2,5 GB são o
+  `.git`**, que não é usado em nada;
+* cache do Bazel durante o build: alguns GB;
+* o `openroad` é um binário C++ grande (143 MB), com Qt5, Boost, Cap'nProto,
+  TBB e OR-Tools — o Bazel compila tudo estaticamente;
+* do início do Bazel (03:57) ao fim do build (05:16): **~79 min**;
+* pico de disco no Docker: **~10–15 GB** (minha estimativa anterior de 30 GB
+  era margem grande demais).
+
+Depois do build, nada disso vai para a imagem: só os 282 MB de binários.
 
 ## Estrutura
 
