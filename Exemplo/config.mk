@@ -4,8 +4,9 @@
 export PLATFORM = nangate45
 export DESIGN_NAME = contador
 
-# Diretório raiz do projeto
-PROJECT_DIR = /home/asic/ENGG56/Exemplo
+# Diretório raiz do projeto: a pasta deste arquivo. Não depende do usuário nem
+# de onde o repositório foi clonado (dentro do container ele fica em ~/ENGG56).
+PROJECT_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 
 # Arquivo RTL
 export VERILOG_FILES = $(PROJECT_DIR)/SystemVerilog/contador.sv

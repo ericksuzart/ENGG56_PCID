@@ -1,35 +1,32 @@
 # Servico usado pelo dev container (ver devcontainer.json).
 #
-# "image" + "build" juntos dao exatamente o comportamento desejado:
-#   - se a imagem existir na maquina, o Compose a usa e NAO compila;
-#   - se nao existir, compila a partir do Dockerfile e grava com esse nome.
-#
-# Para forcar a recompilacao mesmo com a imagem presente:
+# Para forcar a recompilacao da camada do usuario:
 #   docker compose -f .devcontainer/docker-compose.yml build
+
 services:
   dev:
-    image: asic-flow:24.04
+    image: asic-flow:24.04-${USER:?defina a variavel USER}
     build:
       context: .
       dockerfile: Dockerfile
+      target: dev
       args:
-        UID: ${UID:-1000}
-        GID: ${GID:-1000}
+        # Nome do usuario criado dentro da imagem = usuario do host.
+        USERNAME: ${USER:?defina a variavel USER}
 
     volumes:
-      # O repositorio (pasta acima de .devcontainer) aparece em
-      # /home/asic/ENGG56, caminho fixo esperado pelos Makefiles da disciplina.
-      - ..:/home/asic/ENGG56
+      # O repositorio (pasta acima de .devcontainer) aparece em ~/ENGG56, no
+      # home do usuario do host.
+      - ..:/home/${USER:?defina a variavel USER}/ENGG56
       # Interface grafica: GTKWave, "openroad -gui" e KLayout.
       - /tmp/.X11-unix:/tmp/.X11-unix
 
     environment:
       DISPLAY: ${DISPLAY:-}
 
-    # Mesmo diretorio que o workspaceFolder do devcontainer.json: o terminal
-    # ja abre na pasta certa, inclusive fora do VS Code.
-    working_dir: /home/asic/ENGG56
+    # Mesmo diretorio que o workspaceFolder do devcontainer.json
+    working_dir: /home/${USER:?defina a variavel USER}/ENGG56
 
-    # Qt/OpenROAD usam memoria compartilhada; o padrao (64 MB) e pequeno.
+    # Qt/OpenROAD usam memoria compartilhada; o padrao (64 MB) é  pequeno.
     shm_size: 1gb
     init: true

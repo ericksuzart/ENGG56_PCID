@@ -1,27 +1,15 @@
-// Dev container do fluxo ASIC (ENGG56).
-//
-// A imagem vem de .devcontainer/docker-compose.yml, que declara "image" e
-// "build" juntos:
-//   - se a imagem asic-flow:24.04 ja existir na maquina, ela e usada e nada
-//     e compilado (abertura em segundos);
-//   - se nao existir, o Docker Compose compila a partir do Dockerfile
-//     (30-90 min na primeira vez) e grava a imagem com esse nome.
-//
-// Os arquivos do workspace NAO entram na imagem: o repositorio e montado em
-// /home/asic/ENGG56, caminho fixo esperado pelos Makefiles da disciplina.
-//
-// Referencia: https://containers.dev/implementors/json_reference/
+// Dev container para desenvolvimento ASIC na disciplina ENGG56.
 {
-  "name": "ENGG56 - Fluxo ASIC (OpenROAD + Yosys + Icarus + KLayout)",
+  "name": "ASIC (OpenROAD + Yosys + Icarus + KLayout)",
 
   "dockerComposeFile": "docker-compose.yml",
   "service": "dev",
   "runServices": ["dev"],
 
-  "workspaceFolder": "/home/asic/ENGG56",
+  "workspaceFolder": "/home/${localEnv:USER}/ENGG56",
 
-  // A imagem cria o usuario "asic" com o UID/GID do host.
-  "remoteUser": "asic",
+  "remoteUser": "${localEnv:USER}",
+  "updateRemoteUserUID": true,
 
   "customizations": {
     "vscode": {
@@ -29,11 +17,12 @@
         "mshr-h.veriloghdl",
         "raits.verilog-extensions",
         "ms-azuretools.vscode-docker",
-        "PKief.material-icon-theme"
+        "PKief.material-icon-theme",
+        "yzhang.markdown-all-in-one"
       ],
       "settings": {
         "verilog.linting.linter": "iverilog",
-        "verilog.linting.iverilog.arguments": "-g2012 -Wall",
+        "verilog.linting.iverilog.arguments": "-g2012 -Wall -y Exemplo/SystemVerilog -Y .sv",
         "verilog.gtkwaveWatchGlob": "**/*.vcd",
         "verilog.icarusPersistentBuild": true,
         "files.autoSave": "afterDelay",
@@ -41,7 +30,11 @@
         "files.insertFinalNewline": true,
         "files.trimTrailingWhitespace": true,
         "workbench.iconTheme": "material-icon-theme",
-        "terminal.integrated.cwd": "${workspaceFolder}/Exemplo",
+        "terminal.integrated.defaultProfile.linux": "zsh",
+        "terminal.integrated.profiles.linux": {
+          "bash": { "path": "bash", "icon": "terminal-bash" },
+          "zsh": { "path": "zsh" }
+        },
         "files.associations": {
           "*.sv": "systemverilog",
           "*.sdc": "tcl",
@@ -52,9 +45,6 @@
     }
   },
 
-  // Importante: NAO definir QT_QPA_PLATFORM aqui. O padrao da imagem e
-  // "offscreen", que e o que permite o fluxo fisico rodar sem display. Os
-  // alvos de GUI (make gui, klayout) trocam para "xcb" por conta propria.
   "remoteEnv": {
     "DISPLAY": "${localEnv:DISPLAY}"
   },

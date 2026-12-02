@@ -4,8 +4,9 @@
 ORFS_FLOW ?= $(HOME)/OpenROAD-flow-scripts/flow
 YOSYS     ?= yosys
 
-# Diretorio raiz do projeto
-PROJECT_DIR = /home/asic/ENGG56/Exemplo
+# Diretorio raiz do projeto: a pasta deste arquivo. Nao depende do usuario nem
+# de onde o repositorio foi clonado (dentro do container ele fica em ~/ENGG56).
+PROJECT_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 
 # Arquivos SystemVerilog
 RTL = $(PROJECT_DIR)/SystemVerilog/contador.sv

@@ -1,9 +1,9 @@
-# Atalhos para o projeto em Exemplo/.
-# Uso: make sim | make flow | make gui | make clean
+# Atalhos para o projeto em Exemplo/ e para o dev container.
+# Uso: make sim | make flow | make gui | make clean | make image
 .EXEMPLO = $(CURDIR)/Exemplo
 .DEFAULT_GOAL := help
 
-.PHONY: help sim run synth view flow place route finish gui reports clean
+.PHONY: help image sim run synth view flow place route finish gui reports clean
 
 help:
 	@echo "Alvos disponiveis:"
@@ -13,6 +13,7 @@ help:
 	@echo "  make gui      - abre o layout no OpenROAD"
 	@echo "  make reports  - mostra WNS/TNS/slack"
 	@echo "  make clean    - limpa simulacao, sintese e fisico"
+	@echo "  make image    - imagem do toolchain do dev container"
 
 sim:
 	$(MAKE) -C $(.EXEMPLO) -f Makefile.simulation run
@@ -40,3 +41,12 @@ clean:
 	-$(MAKE) -C $(.EXEMPLO) -f Makefile.simulation clean
 	-$(MAKE) -C $(.EXEMPLO) -f Makefile.synth clean
 	-$(MAKE) -C $(.EXEMPLO) -f Makefile.physical clean
+
+TOOLCHAIN_IMAGE := $(shell sed -n 's/^ARG DEV_BASE_IMAGE=//p' .devcontainer/Dockerfile)
+
+image:
+	@test -n "$(TOOLCHAIN_IMAGE)" || { \
+		echo "erro: ARG DEV_BASE_IMAGE nao encontrado em .devcontainer/Dockerfile" >&2; \
+		exit 1; \
+	}
+	docker build --target runtime -t $(TOOLCHAIN_IMAGE) -f .devcontainer/Dockerfile .devcontainer
